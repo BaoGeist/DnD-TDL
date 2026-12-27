@@ -13,6 +13,9 @@ interface CanvasTodoItemProps {
   isAnimating?: boolean;
 }
 
+// How long to wait for a second click before treating a click as "toggle complete"
+const DOUBLE_CLICK_DELAY_MS = 300;
+
 // Helper function to check if todo is in an assigned section (incomplete section or day of week)
 const isInAssignedSection = (todo: Todo): boolean => {
   // If it has a dayOfWeek, it's definitely assigned
@@ -38,6 +41,16 @@ export function CanvasTodoItem({
 
   const textInputRef = useRef<HTMLInputElement>(null);
   const hoursInputRef = useRef<HTMLInputElement>(null);
+  const toggleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelPendingToggle = () => {
+    if (toggleTimerRef.current) {
+      clearTimeout(toggleTimerRef.current);
+      toggleTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => cancelPendingToggle, []);
 
   const {
     attributes,
@@ -180,12 +193,16 @@ export function CanvasTodoItem({
         <div
           onClick={(e) => {
             e.stopPropagation();
-            if (e.detail === 2) {
+            cancelPendingToggle();
+            if (e.detail >= 2) {
               // Double click to edit
               setIsEditingText(true);
             } else {
-              // Single click to toggle complete
-              handleToggleComplete();
+              // Single click to toggle complete, unless a second click follows
+              toggleTimerRef.current = setTimeout(
+                handleToggleComplete,
+                DOUBLE_CLICK_DELAY_MS
+              );
             }
           }}
           className="w-[160px] truncate text-xs"
