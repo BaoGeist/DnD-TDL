@@ -405,8 +405,10 @@ export function DragDropTodoList({ onViewChange }: DragDropTodoListProps = {}) {
 
   // Helper functions for task categorization
   const isDateInCurrentWeek = (date: Date): boolean => {
-    const weekEnd = addDays(currentWeekStart, 6);
-    return date >= currentWeekStart && date <= weekEnd;
+    // Exclusive upper bound: dates loaded from the database can carry a
+    // time-of-day, so comparing against Sunday 00:00 would hide Sunday's tasks
+    const nextWeekStart = addDays(currentWeekStart, 7);
+    return date >= currentWeekStart && date < nextWeekStart;
   };
 
   const getTasksForDay = (targetDate: Date): Todo[] => {
